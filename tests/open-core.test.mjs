@@ -24,6 +24,8 @@ test('public raffle keeps original protected history out of view and respects in
  assert.ok(!JSON.stringify(s).includes('product'));
  assert.ok(!JSON.stringify(s).includes('handReceipt'));
  assert.ok(!JSON.stringify(s).includes('bonusAmount'));
+ assert.throws(()=>engine.apply(s,'clearScreen'),/開獎中/);
+ s.activity.animationUntil=0;
  s=engine.apply(s,'clearScreen');
  assert.equal(engine.remaining(s,'ruby').reduce((t,p)=>t+p.count,0),after);
  assert.equal(s.queue.length,0);

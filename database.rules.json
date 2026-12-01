@@ -13,14 +13,18 @@
     },
     "liveState": {
       ".read": true,
-      ".write": true,
+      ".write": "data.exists() && newData.exists()",
       ".validate": "newData.hasChildren(['names','remainingStock','activity','revision','updatedAt']) && !newData.hasChild('handReceipt') && !newData.hasChild('bonusAmount') && !newData.hasChild('product')",
       "names": {
-        "$i": {".validate": "newData.isString() && newData.val().length <= 24"}
+        "$i": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        }
       },
       "remainingStock": {
         "$zone": {
-          "$amount": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"}
+          "$amount": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+          }
         }
       },
       "activity": {
@@ -32,57 +36,119 @@
       "queue": {
         "$i": {
           ".validate": "newData.hasChildren(['id','name','zone','zoneLabel','createdAt']) && !newData.hasChild('product') && !newData.hasChild('handReceipt') && !newData.hasChild('bonusAmount')",
-          "id": {".validate": "newData.isString() && newData.val().length <= 100"},
-          "name": {".validate": "newData.isString() && newData.val().length <= 24"},
-          "zone": {".validate": "newData.isString() && newData.val().length <= 12"},
-          "zoneLabel": {".validate": "newData.isString() && newData.val().length <= 20"},
-          "createdAt": {".validate": "newData.isString() && newData.val().length <= 40"},
-          "$other": {".validate": "false"}
+          "id": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 24"
+          },
+          "zone": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "zoneLabel": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "createdAt": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "$other": {
+            ".validate": "false"
+          }
         }
       },
       "records": {
         "$i": {
           ".validate": "newData.hasChildren(['id','name','zone','zoneLabel','prize','createdAt']) && !newData.hasChild('product') && !newData.hasChild('handReceipt') && !newData.hasChild('bonusAmount')",
-          "id": {".validate": "newData.isString() && newData.val().length <= 100"},
-          "name": {".validate": "newData.isString() && newData.val().length <= 24"},
-          "zone": {".validate": "newData.isString() && newData.val().length <= 12"},
-          "zoneLabel": {".validate": "newData.isString() && newData.val().length <= 20"},
-          "prize": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"},
-          "createdAt": {".validate": "newData.isString() && newData.val().length <= 40"},
-          "$other": {".validate": "false"}
+          "id": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 24"
+          },
+          "zone": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "zoneLabel": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "prize": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+          },
+          "createdAt": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "$other": {
+            ".validate": "false"
+          }
         }
       },
-      "revision": {".validate": "newData.isString() && newData.val().length <= 100"},
-      "updatedAt": {".validate": "newData.isString() && newData.val().length <= 40"},
-      "$other": {".validate": "false"}
+      "revision": {
+        ".validate": "newData.isString() && newData.val().length <= 100"
+      },
+      "updatedAt": {
+        ".validate": "newData.isString() && newData.val().length <= 40"
+      },
+      "$other": {
+        ".validate": "false"
+      }
     },
     "protectedDraws": {
       ".read": "auth != null && auth.token.email === 'a10014521@gmail.com' && auth.token.email_verified === true",
       "$id": {
-        ".write": "!data.exists() && newData.exists()",
+        ".write": "newData.exists() && (!data.exists() || (newData.child('id').val() === data.child('id').val() && newData.child('name').val() === data.child('name').val() && newData.child('zone').val() === data.child('zone').val() && newData.child('zoneLabel').val() === data.child('zoneLabel').val() && newData.child('prize').val() === data.child('prize').val() && newData.child('createdAt').val() === data.child('createdAt').val()))",
         ".validate": "newData.hasChildren(['id','name','zone','zoneLabel','prize','createdAt']) && newData.child('id').val() === $id",
-        "id": {".validate": "newData.isString() && newData.val().length <= 100"},
-        "name": {".validate": "newData.isString() && newData.val().length <= 24"},
-        "zone": {".validate": "newData.isString() && newData.val().length <= 12"},
-        "zoneLabel": {".validate": "newData.isString() && newData.val().length <= 20"},
-        "prize": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"},
-        "createdAt": {".validate": "newData.isString() && newData.val().length <= 40"},
-        "$other": {".validate": "false"}
+        "id": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "zone": {
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "zoneLabel": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "prize": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+        },
+        "createdAt": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "$other": {
+          ".validate": "false"
+        }
       }
     },
     "protectedSubmissions": {
       ".read": "auth != null && auth.token.email === 'a10014521@gmail.com' && auth.token.email_verified === true",
       "$id": {
-        ".write": "!data.exists() && newData.exists()",
+        ".write": "newData.exists() && (!data.exists() || (newData.child('id').val() === data.child('id').val() && newData.child('name').val() === data.child('name').val() && newData.child('zone').val() === data.child('zone').val() && newData.child('product').val() === data.child('product').val() && newData.child('handReceipt').val() === data.child('handReceipt').val() && newData.child('bonusAmount').val() === data.child('bonusAmount').val() && newData.child('createdAt').val() === data.child('createdAt').val()))",
         ".validate": "newData.hasChildren(['id','name','zone','product','handReceipt','bonusAmount','createdAt']) && newData.child('id').val() === $id",
-        "id": {".validate": "newData.isString() && newData.val().length <= 100"},
-        "name": {".validate": "newData.isString() && newData.val().length <= 24"},
-        "zone": {".validate": "newData.isString() && newData.val().length <= 12"},
-        "product": {".validate": "newData.isString() && newData.val().length <= 80"},
-        "handReceipt": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000"},
-        "bonusAmount": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000"},
-        "createdAt": {".validate": "newData.isString() && newData.val().length <= 40"},
-        "$other": {".validate": "false"}
+        "id": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "zone": {
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "product": {
+          ".validate": "newData.isString() && newData.val().length <= 80"
+        },
+        "handReceipt": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000"
+        },
+        "bonusAmount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000"
+        },
+        "createdAt": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "$other": {
+          ".validate": "false"
+        }
       }
     }
   }

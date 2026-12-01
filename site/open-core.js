@@ -15,7 +15,7 @@ export function createOpenEngine(config){
   if(!raw) return initial();
   return {
     names:[...names],
-    remainingStock:raw.remainingStock||initialStock(),
+    remainingStock:structuredClone(raw.remainingStock||initialStock()),
     queue:list(raw.queue).filter(q=>q&&names.includes(q.name)&&zones[q.zone]),
     records:list(raw.records).filter(r=>r&&typeof r==='object').slice(0,8),
     activity:{...initial().activity,...(raw.activity||{})},
@@ -59,6 +59,7 @@ export function createOpenEngine(config){
    case 'draw':{
     if(!s.queue.length)throw Error('尚未加入待抽清單');
     if(act.phase==='drawing'&&Date.now()<Number(act.animationUntil))throw Error('上一份紅包尚在開獎中');
+    if(payload.expectedId&&s.queue[0].id!==payload.expectedId)throw Error('待抽順序已變更，請確認後再開獎');
     const entry=s.queue.shift(),prize=choose(remaining(s,entry.zone));
     const key=String(prize);
     s.remainingStock[entry.zone][key]=Number(s.remainingStock[entry.zone][key])-1;
@@ -70,6 +71,7 @@ export function createOpenEngine(config){
    }
    case 'removeQueue':s.queue=s.queue.filter(q=>q.id!==payload.id);break;
    case 'clearScreen':{
+     if(act.phase==='drawing'&&Date.now()<Number(act.animationUntil))throw Error('開獎中，請稍候');
      s.queue=[];act.selectedName='';act.selectedZone='';
      act.phase='idle';act.result=null;act.animationUntil=0;
      act.resetCount=Number(act.resetCount||0)+1;break;

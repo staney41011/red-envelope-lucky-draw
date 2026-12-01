@@ -1,42 +1,20 @@
-import {boot,snapshot,subscribe,safe,money,formatted,shortTime,connectionError,hasLiveProjection} from './firebase-projector.js';
-const get=id=>document.getElementById(id);
+import {boot,snapshot,subscribe,safe,money,connectionStatus} from './open-storage.js?v=2';
+const el=id=>document.getElementById(id);
 const zones=['ruby','gold','jade','bonus'];
-let revision='',phaseLabel='';
+let lastKey='';
 function refresh(){
- const d=snapshot();
- const phase=d.activity?.phase==='drawing'&&Date.now()<Number(d.activity.animationUntil)?'drawing':'revealed';
- if(d.revision===revision&&phaseLabel===phase)return;
- revision=d.revision;phaseLabel=phase;
- paint(d,phase);
+ const d=snapshot(),status=connectionStatus();
+ const drawing=d?.activity.phase==='drawing'&&Date.now()<Number(d.activity.animationUntil);
+ const key=JSON.stringify([d?.revision,status.ready,status.error,drawing]);if(key===lastKey)return;lastKey=key;
+ el('connection').textContent=status.error?'連線中斷':status.ready?'已同步':'連線中';el('connection').className='status '+(status.error?'bad':status.ready?'ok':'');
+ if(!d)return;
+ el('queueCount').textContent=d.queue.length;
+ el('queue').innerHTML=d.queue.length?d.queue.map((q,i)=>'<div class="entry"><span class="muted">'+(i+1)+'</span><div><strong>'+safe(q.name)+'</strong><small>'+safe(q.zoneLabel)+'</small></div></div>').join(''):'<p class="empty">尚無待抽</p>';
+ el('prizes').innerHTML=zones.map(z=>'<div class="stock-card"><div class="stock-row"><span>'+safe(d.prizeZones[z].label)+'</span><strong>'+d.remaining[z].reduce((n,p)=>n+p.count,0)+' <small>包</small></strong></div><div class="denoms">'+d.remaining[z].map(p=>'<span>$'+money(p.amount)+' × '+p.count+'</span>').join('')+'</div></div>').join('');
+ el('records').innerHTML=d.records.length?d.records.map(r=>'<div class="entry"><div><strong>'+safe(r.name)+'</strong><small>'+safe(r.zoneLabel)+'</small></div><span class="amount">'+(drawing&&r.id===d.activity.result?.id?'…':'$'+money(r.prize))+'</span></div>').join(''):'<p class="empty">尚無新紀錄</p>';
+ const r=d.activity.result;el('stage').className='stage-content '+(r&&!drawing?'revealed':'');
+ el('stage').innerHTML=r?'<span class="result-zone">'+safe(r.zoneLabel)+'</span><h2>'+safe(r.name)+'</h2>'+(drawing?'<span class="balloon" aria-label="開獎中"></span>':'<div class="result-amount">NT$ '+money(r.prize)+'</div>'):'<span class="seal">福</span><h2>等待開獎</h2>';
 }
-function paint(d,phase){
- get('connection').textContent=connectionError()?('● '+connectionError()):(hasLiveProjection()?'● Firebase 即時同步中':'● 等待控制台資料');
- get('updated').textContent=formatted(d.updatedAt);
- get('queueCount').textContent=d.queue.length;
- get('queue').innerHTML=d.queue.map((q,i)=>
-  '<article><b>'+(i+1)+'. '+safe(q.name)+'</b><small>'+safe(q.zoneLabel)+'</small></article>').join('');
- get('prizes').innerHTML=zones.filter(z=>d.prizeZones?.[z]).map(z=>
-  '<article class="'+z+'"><h3>'+safe(d.prizeZones[z].label)+'</h3>'+
-  (d.remaining[z]||[]).map(p=>
-   '<p><span>NT$ '+money(p.amount)+'</span><b>'+p.count+' 份</b></p>'
-  ).join('')+'</article>').join('');
- get('records').innerHTML=d.records.map(r=>
-   '<article><span><b>'+safe(r.name)+'</b><small>'+safe(r.zoneLabel)+'・NT$ '+money(r.prize)+'</small></span>'+
-   '<time>'+shortTime(r.createdAt)+'</time></article>').join('');
- get('projectionPage').classList.toggle('isDrawing',phase==='drawing');
- const result=d.activity?.result;
- if(result){
-  get('stage').className='projectionResult';
-  get('stage').innerHTML='<p>'+(phase==='drawing'?'🎈 紅包氣球即將揭曉 🎈':'恭喜幸運得主')+'</p>'+
-   '<h2>'+safe(result.name)+'</h2>'+
-   '<strong>'+(phase==='drawing'?'🎈':'<small>NT$</small> '+money(result.prize))+'</strong>'+
-   '<div class="projectionNotes"><span>得獎區域<strong>'+safe(result.zoneLabel)+'</strong></span></div>';
- }else{
-  get('stage').className='projectionWaiting';
-  get('stage').innerHTML='<span>福</span><p>等待手機控制台開獎</p>'+
-   '<h2>'+(d.queue.length?'下一份紅包即將開出':(hasLiveProjection()?'抽獎佇列準備中':'等待首次雲端同步'))+'</h2>';
- }
-}
-try{
- await boot();subscribe(refresh);refresh();setInterval(refresh,350);
-}catch(e){get('connection').textContent='● 讀取失敗：'+e.message;}
+el('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){console.warn(e);}});
+if(!document.documentElement.requestFullscreen)el('fullscreen').hidden=true;
+try{subscribe(refresh);await boot({readOnly:true});refresh();setInterval(refresh,250);}catch(e){el('connection').textContent='載入失敗';el('connection').className='status bad';}
