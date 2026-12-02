@@ -63,8 +63,9 @@ try{
  await phone.locator('[name=bonusAmount]').fill('1,234');
  await phone.locator('#enqueueButton').dblclick({force:true});
  await wait(()=>state.queue?.length===1,'queued once after version conflict');
- assert.equal(notes.size,1);assert.equal([...notes.values()][0].handReceipt,12345);assert.ok(!JSON.stringify(state).includes('模擬基金'));
+ assert.equal(notes.size,1);assert.equal([...notes.values()][0].handReceipt,12345);assert.equal(state.queue[0].product,'模擬基金');assert.equal(state.queue[0].handReceipt,12345);assert.equal(state.queue[0].bonusAmount,1234);
  await wait(async()=>await screen.locator('#queueCount').textContent()==='1','cross device queue');
+ for(const page of [desk,phone,screen])await wait(async()=> (await page.locator('#queue').textContent()).includes('模擬基金')&&(await page.locator('#queue').textContent()).includes('12,345')&&(await page.locator('#queue').textContent()).includes('1,234'),'queue notes on all screens');
  await wait(async()=>await desk.locator('#drawButton').isEnabled(),'draw available');
  const stockBefore=Object.values(state.remainingStock.ruby).reduce((a,b)=>a+b,0);
  await desk.locator('#drawButton').click();
@@ -72,6 +73,8 @@ try{
  assert.equal(Object.values(state.remainingStock.ruby).reduce((a,b)=>a+b,0),stockBefore-1);
  await wait(()=>draws.size===1,'archive saved');
  await wait(async()=>await screen.locator('#stage .result-amount').count()===1,'projection reveal');
+ assert.equal(state.records[0].product,'模擬基金');assert.equal(state.records[0].handReceipt,12345);assert.equal(state.records[0].bonusAmount,1234);
+ for(const [page,hero,history] of [[desk,'#ready','#history'],[phone,'#ready','#history'],[screen,'#stage','#records']])for(const selector of [hero,history])await wait(async()=>{const t=await page.locator(selector).textContent();return ['模擬基金','12,345','1,234'].every(v=>t.includes(v));},'all note fields in '+selector);
  assert.equal(projectorWrites,0);
  for(const page of [desk,phone,screen]){
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'no horizontal overflow');

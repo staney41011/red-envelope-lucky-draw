@@ -1,4 +1,4 @@
-import {boot,snapshot,subscribe,safe,money,connectionStatus} from './open-storage.js?v=2';
+import {boot,snapshot,subscribe,safe,money,connectionStatus,noteMarkup} from './open-storage.js?v=3';
 const el=id=>document.getElementById(id);
 const zones=['ruby','gold','jade','bonus'];
 let lastKey='';
@@ -9,11 +9,11 @@ function refresh(){
  el('connection').textContent=status.error?'連線中斷':status.ready?'已同步':'連線中';el('connection').className='status '+(status.error?'bad':status.ready?'ok':'');
  if(!d)return;
  el('queueCount').textContent=d.queue.length;
- el('queue').innerHTML=d.queue.length?d.queue.map((q,i)=>'<div class="entry"><span class="muted">'+(i+1)+'</span><div><strong>'+safe(q.name)+'</strong><small>'+safe(q.zoneLabel)+'</small></div></div>').join(''):'<p class="empty">尚無待抽</p>';
+ el('queue').innerHTML=d.queue.length?d.queue.map((q,i)=>'<div class="entry"><span class="muted">'+(i+1)+'</span><div><strong>'+safe(q.name)+'</strong><small>'+safe(q.zoneLabel)+'</small>'+noteMarkup(q)+'</div></div>').join(''):'<p class="empty">尚無待抽</p>';
  el('prizes').innerHTML=zones.map(z=>'<div class="stock-card"><div class="stock-row"><span>'+safe(d.prizeZones[z].label)+'</span><strong>'+d.remaining[z].reduce((n,p)=>n+p.count,0)+' <small>包</small></strong></div><div class="denoms">'+d.remaining[z].map(p=>'<span>$'+money(p.amount)+' × '+p.count+'</span>').join('')+'</div></div>').join('');
- el('records').innerHTML=d.records.length?d.records.map(r=>'<div class="entry"><div><strong>'+safe(r.name)+'</strong><small>'+safe(r.zoneLabel)+'</small></div><span class="amount">'+(drawing&&r.id===d.activity.result?.id?'…':'$'+money(r.prize))+'</span></div>').join(''):'<p class="empty">尚無新紀錄</p>';
+ el('records').innerHTML=d.records.length?d.records.map(r=>'<div class="entry"><div><strong>'+safe(r.name)+'</strong><small>'+safe(r.zoneLabel)+'</small>'+noteMarkup(r)+'</div><span class="amount">'+(drawing&&r.id===d.activity.result?.id?'…':'$'+money(r.prize))+'</span></div>').join(''):'<p class="empty">尚無新紀錄</p>';
  const r=d.activity.result;el('stage').className='stage-content '+(r&&!drawing?'revealed':'');
- el('stage').innerHTML=r?'<span class="result-zone">'+safe(r.zoneLabel)+'</span><h2>'+safe(r.name)+'</h2>'+(drawing?'<span class="balloon" aria-label="開獎中"></span>':'<div class="result-amount">NT$ '+money(r.prize)+'</div>'):'<span class="seal">福</span><h2>等待開獎</h2>';
+ el('stage').innerHTML=r?'<span class="result-zone">'+safe(r.zoneLabel)+'</span><h2>'+safe(r.name)+'</h2>'+(drawing?'<span class="balloon" aria-label="開獎中"></span>':'<div class="result-amount">NT$ '+money(r.prize)+'</div>')+noteMarkup(r,true):'<span class="seal">福</span><h2>等待開獎</h2>';
 }
 el('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){console.warn(e);}});
 if(!document.documentElement.requestFullscreen)el('fullscreen').hidden=true;

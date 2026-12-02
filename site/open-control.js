@@ -1,4 +1,4 @@
-import {boot,snapshot,change,subscribe,exportBackup,safe,money,connectionStatus} from './open-storage.js?v=2';
+import {boot,snapshot,change,subscribe,exportBackup,safe,money,connectionStatus,noteMarkup} from './open-storage.js?v=3';
 const el=id=>document.getElementById(id);
 let selectedName='',selectedZone='',busy=false,lastKey='',noticeTimer;
 const zones=['ruby','gold','jade','bonus'];
@@ -24,9 +24,9 @@ function render(force=false){
  el('resetButton').disabled=!ready||drawing;el('exportButton').disabled=!status.ready;
  const r=d.activity.result;
  el('ready').className='draw-ready '+(r&&!drawing?'revealed':'');
- el('ready').innerHTML=r?'<span class="result-zone">'+safe(r.zoneLabel)+'</span><h2>'+safe(r.name)+'</h2>'+(drawing?'<span class="balloon" aria-label="開獎中"></span>':'<div class="result-amount">NT$ '+money(r.prize)+'</div>'):'<span class="seal">福</span><h2>'+(d.queue.length?'等待開獎':'準備開獎')+'</h2>';
- el('queue').innerHTML=d.queue.length?d.queue.map((q,i)=>'<div class="entry"><span class="muted">'+(i+1)+'</span><div><strong>'+safe(q.name)+'</strong><small>'+safe(q.zoneLabel)+'</small></div><button type="button" data-remove="'+safe(q.id)+'" '+(!ready?'disabled':'')+'>移除</button></div>').join(''):'<p class="empty">尚無待抽</p>';
- el('history').innerHTML=d.records.length?d.records.map(r=>'<div class="entry"><div><strong>'+safe(r.name)+'</strong><small>'+safe(r.zoneLabel)+'</small></div><span class="amount">'+(drawing&&r.id===d.activity.result?.id?'開獎中':'$'+money(r.prize))+'</span></div>').join(''):'<p class="empty">尚無新紀錄</p>';
+ el('ready').innerHTML=r?'<span class="result-zone">'+safe(r.zoneLabel)+'</span><h2>'+safe(r.name)+'</h2>'+(drawing?'<span class="balloon" aria-label="開獎中"></span>':'<div class="result-amount">NT$ '+money(r.prize)+'</div>')+noteMarkup(r,true):'<span class="seal">福</span><h2>'+(d.queue.length?'等待開獎':'準備開獎')+'</h2>';
+ el('queue').innerHTML=d.queue.length?d.queue.map((q,i)=>'<div class="entry"><span class="muted">'+(i+1)+'</span><div><strong>'+safe(q.name)+'</strong><small>'+safe(q.zoneLabel)+'</small>'+noteMarkup(q)+'</div><button type="button" data-remove="'+safe(q.id)+'" '+(!ready?'disabled':'')+'>移除</button></div>').join(''):'<p class="empty">尚無待抽</p>';
+ el('history').innerHTML=d.records.length?d.records.map(r=>'<div class="entry"><div><strong>'+safe(r.name)+'</strong><small>'+safe(r.zoneLabel)+'</small>'+noteMarkup(r)+'</div><span class="amount">'+(drawing&&r.id===d.activity.result?.id?'開獎中':'$'+money(r.prize))+'</span></div>').join(''):'<p class="empty">尚無新紀錄</p>';
 }
 async function run(fn){if(busy||!connectionStatus().ready)return;busy=true;render(true);try{await fn();}catch(e){flash(e.message,true);}finally{busy=false;render(true);}}
 function amount(value){const s=String(value||'').trim().replace(/[,，\s]/g,'');if(!s)return 0;const n=Number(s);if(!/^\d+(\.\d+)?$/.test(s)||!Number.isFinite(n)||n<0||n>10000000000)throw Error('請輸入正確金額');return n;}

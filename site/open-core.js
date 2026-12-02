@@ -1,6 +1,12 @@
-// Public raffle engine. No private historical records or financial notes in this state.
+// Public raffle engine. Current entries include the three approved display fields.
 const now=()=>new Date().toISOString();
 const uid=()=>crypto.randomUUID();
+function displayDetails(entry){
+ const result={};
+ if(typeof entry.product==='string')result.product=entry.product.slice(0,80);
+ for(const key of ['handReceipt','bonusAmount'])if(typeof entry[key]==='number'&&Number.isFinite(entry[key])&&entry[key]>=0&&entry[key]<=10000000000)result[key]=entry[key];
+ return result;
+}
 export function createOpenEngine(config){
  const names=config.names.filter(n=>n!=='石淑華');
  const zones=config.prizeZones;
@@ -51,7 +57,8 @@ export function createOpenEngine(config){
     if(!names.includes(name)||!zones[zone])throw Error('請先選人與獎區');
     const left=remaining(s,zone).reduce((n,p)=>n+p.count,0);
     if(left<=s.queue.filter(q=>q.zone===zone).length)throw Error('這個獎區紅包已不足');
-    s.queue.push({id:String(payload.id||uid()),name,zone,zoneLabel:zones[zone].label,createdAt:now()});
+    const details=displayDetails(payload);
+    s.queue.push({id:String(payload.id||uid()),name,zone,zoneLabel:zones[zone].label,createdAt:now(),...details});
     if(s.queue.length>150)throw Error('待抽清單已滿');
     act.selectedName='';act.selectedZone='';
     break;
@@ -64,7 +71,7 @@ export function createOpenEngine(config){
     const key=String(prize);
     s.remainingStock[entry.zone][key]=Number(s.remainingStock[entry.zone][key])-1;
     const r={id:entry.id,name:entry.name,zone:entry.zone,zoneLabel:entry.zoneLabel,
-      prize,createdAt:now()};
+      prize,createdAt:now(),...displayDetails(entry)};
     s.records.unshift(r);s.records=s.records.slice(0,8);
     act.result=r;act.phase='drawing';act.animationUntil=Date.now()+3200;
     break;

@@ -1,4 +1,4 @@
-import {createOpenEngine} from './open-core.js?v=2';
+import {createOpenEngine} from './open-core.js?v=3';
 const ROOT='https://red-envelope-lucky-draw-2026-default-rtdb.asia-southeast1.firebasedatabase.app';
 const LIVE=ROOT+'/liveState.json';
 const listeners=new Set(),archived=new Set();
@@ -91,7 +91,7 @@ async function enqueue(payload){
  const body=pendingEnqueue.body;
  const res=await request(ROOT+'/protectedSubmissions/'+encodeURIComponent(body.id)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  requireOK(res,'內部明細存檔失敗');
- const result=await conditionalUpdate('enqueue',{id:body.id,name:body.name,zone:body.zone});
+ const result=await conditionalUpdate('enqueue',{id:body.id,name:body.name,zone:body.zone,product:body.product,handReceipt:body.handReceipt,bonusAmount:body.bonusAmount});
  pendingEnqueue=null;return result;
 }
 export async function change(action,payload={}){
@@ -120,3 +120,9 @@ export const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 export const money=n=>Number(n||0).toLocaleString('zh-TW');
 export const formatted=s=>s?new Date(s).toLocaleString('zh-TW'):'';
 export const shortTime=s=>s?new Date(s).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+
+// Keep missing legacy fields distinct from a genuine zero amount.
+export function noteMarkup(entry,hero=false){
+ const values=[['商品',(typeof entry?.product==='string'?entry.product.trim():'')||'—'],['手收',typeof entry?.handReceipt==='number'?entry.handReceipt.toLocaleString('zh-TW',{maximumFractionDigits:10}):'—'],['獎金',typeof entry?.bonusAmount==='number'?entry.bonusAmount.toLocaleString('zh-TW',{maximumFractionDigits:10}):'—']];
+ return '<div class="note-values '+(hero?'note-hero':'note-compact')+'">'+values.map(([label,value])=>'<div><span>'+label+'</span><strong>'+safe(value)+'</strong></div>').join('')+'</div>';
+}
