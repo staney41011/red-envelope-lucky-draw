@@ -51,11 +51,11 @@ const wait=async(fn,description)=>{for(let i=0;i<80;i++){if(await fn())return;aw
 try{
  const desk=await context({width:1440,height:900},'control'),phone=await context({width:390,height:844},'control'),screen=await context({width:1600,height:900},'projection');
  await Promise.all([desk.goto(base+'/control/'),phone.goto(base+'/control/'),screen.goto(base+'/projection/')]);
- await wait(async()=>await phone.locator('[data-name]').count()===15,'15 names');
+ await wait(async()=>await phone.locator('[data-name]').count()===16,'16 names');
  await wait(async()=>await screen.locator('#connection').textContent()==='已同步','projector connected');
- assert.equal(await desk.locator('[data-name]').count(),15);
+ assert.equal(await desk.locator('[data-name]').count(),16);
  await desk.locator('[data-name]').nth(1).click();
- await phone.locator('[data-name]').first().click();
+ await phone.locator('[data-name="經理"]').click();
  await phone.locator('[data-zone="ruby"]').click();
  assert.equal(await desk.locator('[data-name].selected').textContent(),engine.names[1],'selection independent by device');
  await phone.locator('[name=product]').fill('模擬基金');
@@ -63,7 +63,7 @@ try{
  await phone.locator('[name=bonusAmount]').fill('1,234');
  await phone.locator('#enqueueButton').dblclick({force:true});
  await wait(()=>state.queue?.length===1,'queued once after version conflict');
- assert.equal(notes.size,1);assert.equal([...notes.values()][0].handReceipt,12345);assert.equal(state.queue[0].product,'模擬基金');assert.equal(state.queue[0].handReceipt,12345);assert.equal(state.queue[0].bonusAmount,1234);
+ assert.equal(state.queue[0].name,'經理');assert.equal(notes.size,1);assert.equal([...notes.values()][0].handReceipt,12345);assert.equal(state.queue[0].product,'模擬基金');assert.equal(state.queue[0].handReceipt,12345);assert.equal(state.queue[0].bonusAmount,1234);
  await wait(async()=>await screen.locator('#queueCount').textContent()==='1','cross device queue');
  for(const page of [desk,phone,screen])await wait(async()=> (await page.locator('#queue').textContent()).includes('模擬基金')&&(await page.locator('#queue').textContent()).includes('12,345')&&(await page.locator('#queue').textContent()).includes('1,234'),'queue notes on all screens');
  await wait(async()=>await desk.locator('#drawButton').isEnabled(),'draw available');
@@ -73,7 +73,7 @@ try{
  assert.equal(Object.values(state.remainingStock.ruby).reduce((a,b)=>a+b,0),stockBefore-1);
  await wait(()=>draws.size===1,'archive saved');
  await wait(async()=>await screen.locator('#stage .result-amount').count()===1,'projection reveal');
- assert.equal(state.records[0].product,'模擬基金');assert.equal(state.records[0].handReceipt,12345);assert.equal(state.records[0].bonusAmount,1234);
+ assert.equal(state.records[0].name,'經理');assert.equal(state.records[0].product,'模擬基金');assert.equal(state.records[0].handReceipt,12345);assert.equal(state.records[0].bonusAmount,1234);
  for(const [page,hero,history] of [[desk,'#ready','#history'],[phone,'#ready','#history'],[screen,'#stage','#records']])for(const selector of [hero,history])await wait(async()=>{const t=await page.locator(selector).textContent();return ['模擬基金','12,345','1,234'].every(v=>t.includes(v));},'all note fields in '+selector);
  assert.equal(projectorWrites,0);
  for(const page of [desk,phone,screen]){

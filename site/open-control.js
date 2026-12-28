@@ -1,4 +1,4 @@
-import {boot,snapshot,change,subscribe,exportBackup,safe,money,connectionStatus,noteMarkup} from './open-storage.js?v=3';
+import {boot,snapshot,change,subscribe,exportBackup,safe,money,connectionStatus,noteMarkup} from './open-storage.js?v=4';
 const el=id=>document.getElementById(id);
 let selectedName='',selectedZone='',busy=false,lastKey='',noticeTimer;
 const zones=['ruby','gold','jade','bonus'];

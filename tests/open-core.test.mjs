@@ -6,12 +6,12 @@ const config=JSON.parse(fs.readFileSync(new URL('../data/initial.json',import.me
 const engine=createOpenEngine(config);
 test('public raffle keeps original protected history out of view and respects inventory',()=>{
  let s=engine.initial();
- assert.equal(s.names.length,15);
+ assert.equal(s.names.length,16);
  assert.ok(!s.names.includes('石淑華'));
  const original=JSON.stringify(s);
  assert.ok(!original.includes('handReceipt'));
  assert.ok(!original.includes('bonusAmount'));
- s=engine.apply(s,'selectName',{name:s.names[0]});
+ s=engine.apply(s,'selectName',{name:'經理'});
  s=engine.apply(s,'selectZone',{zone:'ruby'});
  const first=engine.remaining(s,'ruby').reduce((t,p)=>t+p.count,0);
  s=engine.apply(s,'enqueue',{id:'abc123'});
@@ -19,6 +19,7 @@ test('public raffle keeps original protected history out of view and respects in
  s=engine.apply(s,'draw');
  assert.equal(s.records.length,1);
  assert.equal(s.records[0].id,'abc123');
+ assert.equal(s.records[0].name,'經理');
  const after=engine.remaining(s,'ruby').reduce((t,p)=>t+p.count,0);
  assert.equal(after,first-1);
  assert.ok(!JSON.stringify(s).includes('product'));

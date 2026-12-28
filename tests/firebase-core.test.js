@@ -9,7 +9,7 @@ test('Firebase cloud engine preserves history, removes retired participant and c
   const {createEngine}=await import(pathToFileURL(path.join(__dirname,'..','site','draw-core.js')).href);
   const initial=JSON.parse(fs.readFileSync(path.join(__dirname,'..','data','initial.json'),'utf8'));
   const engine=createEngine(initial);
-  assert.equal(engine.names.length,15);
+  assert.equal(engine.names.length,16);
   assert.equal(engine.names.includes('石淑華'),false);
   const archived={name:'石淑華',id:'old-win',zone:'ruby',zoneLabel:'第一區',prize:800,
     createdAt:new Date().toISOString(),product:'歷史資料',handReceipt:0,bonusAmount:0};
@@ -34,5 +34,5 @@ test('Firebase cloud engine preserves history, removes retired participant and c
   assert.equal(engine.normalize({...state,records:objectRecords,queue:{}}).records.length,2);
   state=engine.apply(state,'reset');
   assert.equal(state.records.length,0);
-  assert.equal(state.names.length,15);
+  assert.equal(state.names.length,16);
 });

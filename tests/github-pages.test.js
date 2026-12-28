@@ -25,7 +25,7 @@ test('GitHub Pages 免伺服器抽獎、歷史備份及退休人員篩選',async
   const logic=await import(pathToFileURL(path.join(dir,'storage.mjs')).href);
   await logic.boot();
   let s=logic.snapshot();
-  assert.equal(s.names.length,15);
+  assert.equal(s.names.length,16);
   assert.equal(s.names.includes('石淑華'),false);
   assert.deepEqual(Object.keys(s.remaining),['ruby','gold','jade','bonus']);
   assert.equal(s.revision,logic.snapshot().revision,'空白狀態不應反覆觸發渲染');
@@ -51,5 +51,5 @@ test('GitHub Pages 免伺服器抽獎、歷史備份及退休人員篩選',async
     names.prizeZones.jade.prizes.find(x=>x.amount===100).count-1);
   s=logic.change('reset');
   assert.equal(s.records.length,0);
-  assert.equal(s.names.length,15);
+  assert.equal(s.names.length,16);
 });

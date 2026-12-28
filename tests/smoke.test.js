@@ -36,7 +36,7 @@ test('控制、投影、抽獎及退休名單檢查',async t=>{
  assert.match(await (await get('/control')).text(),/操作控制台/);
  assert.match(await (await get('/projection')).text(),/投影同步中/);
  let state=await (await get('/api/state')).json();
- assert.equal(state.names.length,15);
+ assert.equal(state.names.length,16);
  assert.equal(state.names.includes('石淑華'),false);
  assert.equal(state.records.length,1);
  assert.equal(state.records[0].name,'石淑華','歷史紀錄保留原姓名');
@@ -54,6 +54,6 @@ test('控制、投影、抽獎及退休名單檢查',async t=>{
  await command('reset',{password:'wrong'},403);
  state=await command('reset',{password:'test-password'});
  assert.equal(state.records.length,0);
- assert.equal(state.names.length,15);
+ assert.equal(state.names.length,16);
  assert.equal(fs.existsSync(file),true);
 });

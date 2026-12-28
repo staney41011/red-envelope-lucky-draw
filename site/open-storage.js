@@ -1,4 +1,4 @@
-import {createOpenEngine} from './open-core.js?v=3';
+import {createOpenEngine} from './open-core.js?v=4';
 const ROOT='https://red-envelope-lucky-draw-2026-default-rtdb.asia-southeast1.firebasedatabase.app';
 const LIVE=ROOT+'/liveState.json';
 const listeners=new Set(),archived=new Set();
@@ -30,7 +30,7 @@ export async function boot(options={}){
  if(loading)return loading;
  readOnly=!!options.readOnly;
  loading=(async()=>{
-  const response=await request(new URL('../data/initial.json',import.meta.url));requireOK(response,'名單載入失敗');
+  const response=await request(new URL('../data/initial.json?v=4',import.meta.url));requireOK(response,'名單載入失敗');
   engine=createOpenEngine(await response.json());await readLive();
   setInterval(()=>void readLive(),1200);
  })();

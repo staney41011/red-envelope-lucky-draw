@@ -43,7 +43,7 @@ export async function boot(){
   if(!res.ok)throw new Error('名單載入失敗（HTTP '+res.status+'）');
   settings=await res.json();
   settings.names=settings.names.filter(n=>n!=='石淑華');
-  if(settings.names.length!==15)console.warn('參加人數與預期不同，請確認 data/initial.json');
+  if(settings.names.length!==16)console.warn('參加人數與預期不同，請確認 data/initial.json');
   try{channel=new BroadcastChannel(KEY);}catch{}
   if(channel)channel.onmessage=()=>listeners.forEach(fn=>fn(read()));
   window.addEventListener('storage',e=>{if(e.key===KEY)listeners.forEach(fn=>fn(read()));});

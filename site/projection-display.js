@@ -1,4 +1,4 @@
-import {boot,snapshot,subscribe,safe,money,connectionStatus,noteMarkup} from './open-storage.js?v=3';
+import {boot,snapshot,subscribe,safe,money,connectionStatus,noteMarkup} from './open-storage.js?v=4';
 const el=id=>document.getElementById(id);
 const zones=['ruby','gold','jade','bonus'];
 let lastKey='';
