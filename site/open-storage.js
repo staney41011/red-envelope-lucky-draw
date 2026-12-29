@@ -1,6 +1,9 @@
-import {createOpenEngine} from './open-core.js?v=4';
+import {createOpenEngine} from './open-core.js?v=5';
+import {publicRecord,combineHistory,expectedHistory,hasDetails} from './open-history.js?v=5';
 const ROOT='https://red-envelope-lucky-draw-2026-default-rtdb.asia-southeast1.firebasedatabase.app';
-const LIVE=ROOT+'/liveState.json';
+const LIVE=ROOT+'/liveState.json',HISTORY=ROOT+'/publicDrawHistory.json';
+const publicHistory=new Map();
+let historyLoaded=false,historyError='',historyReading=false,historyVersion=0;
 const listeners=new Set(),archived=new Set();
 let engine=null,live=null,loading=null,connecting=false,mutating=false,archiving=false,readOnly=false,lastError='',archivePending=false,archiveError='',lastSuccess=0,pendingEnqueue=null,generation=0;
 const emit=()=>listeners.forEach(fn=>{try{fn();}catch(e){console.error(e);}});
@@ -14,7 +17,20 @@ function accept(s){
 }
 export const subscribe=fn=>{listeners.add(fn);return()=>listeners.delete(fn);};
 export const connectionStatus=()=>({ready:!!live&&!lastError&&Date.now()-lastSuccess<12000,error:lastError||((live&&Date.now()-lastSuccess>=12000)?'連線逾時':''),connecting,archivePending,archiveError});
-export function snapshot(){return engine&&live?engine.view(live):null;}
+export function snapshot(){
+ if(!engine||!live)return null;
+ const d=engine.view(live),history=combineHistory(Object.fromEntries(publicHistory),d.records);
+ return {...d,history,historyExpected:expectedHistory(d),historyLoaded,historyError,historyVersion};
+}
+function rememberPublic(r){if(!r?.id||publicHistory.has(r.id))return;publicHistory.set(r.id,publicRecord(r));historyVersion++;}
+async function readHistory(){
+ if(historyReading)return;historyReading=true;
+ try{const r=await request(HISTORY);requireOK(r,'完整歷史同步失敗');const data=await r.json();
+  for(const entry of Object.values(data||{}))rememberPublic(entry);
+  const changed=!historyLoaded||historyError;historyLoaded=true;historyError='';if(changed)historyVersion++;emit();
+ }catch(e){if(historyError!==e.message){historyError=e.message;historyVersion++;emit();}}
+ finally{historyReading=false;}
+}
 async function readLive(){
  if(connecting||mutating)return;
  connecting=true;const started=generation;
@@ -30,9 +46,9 @@ export async function boot(options={}){
  if(loading)return loading;
  readOnly=!!options.readOnly;
  loading=(async()=>{
-  const response=await request(new URL('../data/initial.json?v=4',import.meta.url));requireOK(response,'名單載入失敗');
-  engine=createOpenEngine(await response.json());await readLive();
-  setInterval(()=>void readLive(),1200);
+  const response=await request(new URL('../data/initial.json?v=5',import.meta.url));requireOK(response,'名單載入失敗');
+  engine=createOpenEngine(await response.json());await readHistory();await readLive();
+  setInterval(()=>void readLive(),1200);setInterval(()=>void readHistory(),12000);
  })();
  return loading;
 }
@@ -58,9 +74,13 @@ function clearOld(id){try{const remaining=oldOutbox().filter(r=>r?.id!==id);if(r
 function cleanRecord(r){return {id:r.id,name:r.name,zone:r.zone,zoneLabel:r.zoneLabel,prize:Number(r.prize),createdAt:r.createdAt};}
 async function archiveRecords(records){
  for(const record of records.filter(r=>r?.id&&!archived.has(r.id))){
-  const r=cleanRecord(record);
+  const r=cleanRecord(record),full=publicRecord(record);
+  if(publicHistory.has(r.id)){archived.add(r.id);clearOld(r.id);continue;}
   const res=await request(ROOT+'/protectedDraws/'+encodeURIComponent(r.id)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(r)});
-  requireOK(res,'開獎紀錄補存失敗');archived.add(r.id);clearOld(r.id);
+  requireOK(res,'開獎紀錄補存失敗');
+  if(!hasDetails(full))throw Error('歷史明細不完整，請重新整理後重試');
+  const saved=await request(ROOT+'/publicDrawHistory/'+encodeURIComponent(r.id)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(full)});
+  requireOK(saved,'完整歷史補存失敗');rememberPublic(full);archived.add(r.id);clearOld(r.id);
  }
 }
 async function syncArchives(){
@@ -113,8 +133,9 @@ export async function change(action,payload={}){
 }
 export function exportBackup(){
  if(!connectionStatus().ready)throw Error('尚未連線');
- const blob=new Blob([JSON.stringify({format:'red-envelope-public-control-v1',exportedAt:new Date().toISOString(),state:live},null,2)],{type:'application/json;charset=utf-8'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='red-envelope-live-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ const d=snapshot();if(!d.historyLoaded||d.history.length!==d.historyExpected)throw Error('完整歷史尚未同步，請稍候再匯出');
+ const blob=new Blob([JSON.stringify({format:'red-envelope-public-control-v2',exportedAt:new Date().toISOString(),state:live,records:d.history},null,2)],{type:'application/json;charset=utf-8'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='red-envelope-history-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 export const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const money=n=>Number(n||0).toLocaleString('zh-TW');

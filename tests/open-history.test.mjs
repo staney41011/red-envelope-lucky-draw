@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createOpenEngine} from '../site/open-core.js';
+import {publicRecord,combineHistory,expectedHistory,hasDetails} from '../site/open-history.js';
+const cfg=JSON.parse(fs.readFileSync(new URL('../data/initial.json',import.meta.url),'utf8'));
+const engine=createOpenEngine(cfg);
+const all=Array.from({length:104},(_,i)=>({id:'r'+i,name:'測試',zone:'ruby',zoneLabel:'第一區',prize:500,createdAt:new Date(Date.UTC(2026,0,i+1)).toISOString(),product:'測試商品',handReceipt:100,bonusAmount:0,other:'not public'}));
+test('104 records merge with recent without duplicates; newest first, only approved fields',()=>{
+ const history=Object.fromEntries(all.map(r=>[r.id,r]));
+ const recent=all.slice(-8);
+ assert.equal(combineHistory(history,recent).length,104);
+ assert.equal(combineHistory(history,recent)[0].id,'r103');
+ assert.ok(!Object.hasOwn(publicRecord(all[0]),'other'));
+ assert.equal(publicRecord(all[0]).bonusAmount,0);
+ assert.ok(hasDetails(all[0]));
+ assert.equal(combineHistory(history,[{...all[103],prize:1000}])[0].prize,500);
+ assert.equal(combineHistory(history,[{...all[103],id:'fresh',createdAt:'2027-01-01T00:00:00.000Z'}]).length,105);
+});
+test('history remains intact when projector is cleared; count reconciles to inventory',()=>{
+ let s=engine.initial();const prior=structuredClone(s);delete prior.archiveSchema;
+ assert.equal(engine.normalize(prior).archiveSchema,1);
+ assert.equal(expectedHistory(engine.view(s)),0);
+ s=engine.apply(s,'enqueue',{name:engine.names[0],zone:'ruby',product:'測試商品',handReceipt:0,bonusAmount:0});
+ s=engine.apply(s,'draw');assert.equal(expectedHistory(engine.view(s)),1);
+ const archive=Object.fromEntries(s.records.map(r=>[r.id,r]));
+ s.activity.animationUntil=0;s=engine.apply(s,'clearScreen');
+ assert.equal(expectedHistory(engine.view(s)),1);
+ assert.equal(combineHistory(archive,s.records).length,1);
+ assert.equal(s.archiveSchema,1);
+});

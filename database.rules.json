@@ -14,7 +14,7 @@
     "liveState": {
       ".read": true,
       ".write": "data.exists() && newData.exists()",
-      ".validate": "newData.hasChildren(['names','remainingStock','activity','revision','updatedAt']) && !newData.hasChild('handReceipt') && !newData.hasChild('bonusAmount') && !newData.hasChild('product')",
+      ".validate": "newData.hasChildren(['names','remainingStock','activity','revision','updatedAt']) && !newData.hasChild('handReceipt') && !newData.hasChild('bonusAmount') && !newData.hasChild('product') && newData.child('archiveSchema').val() === 1",
       "names": {
         "$i": {
           ".validate": "newData.isString() && newData.val().length <= 24"
@@ -138,6 +138,9 @@
       },
       "$other": {
         ".validate": "false"
+      },
+      "archiveSchema": {
+        ".validate": "newData.isNumber() && newData.val() === 1"
       }
     },
     "protectedDraws": {
@@ -197,6 +200,43 @@
         "$other": {
           ".validate": "false"
         }
+      }
+    },
+    "publicDrawHistory": {
+      ".read": true,
+      "$id": {
+        ".validate": "newData.hasChildren(['id','name','zone','zoneLabel','prize','createdAt','product','handReceipt','bonusAmount']) && newData.child('id').val() === $id",
+        "id": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "zone": {
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "zoneLabel": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "prize": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+        },
+        "createdAt": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "$other": {
+          ".validate": "false"
+        },
+        "product": {
+          ".validate": "newData.isString() && newData.val().length <= 80"
+        },
+        "handReceipt": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000"
+        },
+        "bonusAmount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000"
+        },
+        ".write": "newData.exists() && ((data.exists() && newData.child('id').val() === data.child('id').val() && newData.child('name').val() === data.child('name').val() && newData.child('zone').val() === data.child('zone').val() && newData.child('zoneLabel').val() === data.child('zoneLabel').val() && newData.child('prize').val() === data.child('prize').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('product').val() === data.child('product').val() && newData.child('handReceipt').val() === data.child('handReceipt').val() && newData.child('bonusAmount').val() === data.child('bonusAmount').val()) || (!data.exists() && root.child('protectedDraws').child($id).exists() && root.child('protectedSubmissions').child($id).exists() && newData.child('id').val() === root.child('protectedDraws').child($id).child('id').val() && newData.child('name').val() === root.child('protectedDraws').child($id).child('name').val() && newData.child('zone').val() === root.child('protectedDraws').child($id).child('zone').val() && newData.child('zoneLabel').val() === root.child('protectedDraws').child($id).child('zoneLabel').val() && newData.child('prize').val() === root.child('protectedDraws').child($id).child('prize').val() && newData.child('createdAt').val() === root.child('protectedDraws').child($id).child('createdAt').val() && newData.child('id').val() === root.child('protectedSubmissions').child($id).child('id').val() && newData.child('name').val() === root.child('protectedSubmissions').child($id).child('name').val() && newData.child('zone').val() === root.child('protectedSubmissions').child($id).child('zone').val() && newData.child('product').val() === root.child('protectedSubmissions').child($id).child('product').val() && newData.child('handReceipt').val() === root.child('protectedSubmissions').child($id).child('handReceipt').val() && newData.child('bonusAmount').val() === root.child('protectedSubmissions').child($id).child('bonusAmount').val()))"
       }
     }
   }

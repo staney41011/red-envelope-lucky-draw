@@ -11,7 +11,8 @@ const req=createRequire(import.meta.url);
 const {chromium}=req(process.env.PLAYWRIGHT_MODULE||'playwright');
 const engine=createOpenEngine(JSON.parse(readFileSync(path.join(root,'data/initial.json'),'utf8')));
 let state=engine.initial(),version=1,offline=false,conflict=true,updates=0,projectorWrites=0;
-const notes=new Map(),draws=new Map(),errors=[];
+const notes=new Map(),draws=new Map(),errors=[],history=new Map();
+for(let i=0;i<12;i++){const id='legacy-'+i;history.set(id,{id,name:engine.names[i%engine.names.length],zone:'ruby',zoneLabel:'第一區',prize:500,createdAt:new Date(2026,0,i+1).toISOString(),product:'歷史商品 '+i,handReceipt:100+i,bonusAmount:10+i});state.remainingStock.ruby['500']--;}
 const server=createServer((request,response)=>{
  let url=new URL(request.url,'http://localhost'),file=path.join(root,decodeURIComponent(url.pathname));
  if(url.pathname.endsWith('/'))file=path.join(file,'index.html');
@@ -37,22 +38,25 @@ async function context(viewport,role){
     state=req.postDataJSON();version++;updates++;return send(200,state);
    }
   }
-  const match=pathname.match(/^\/(protectedSubmissions|protectedDraws)\/([^/]+)\.json$/);
+  if(method==='GET'&&pathname==='/publicDrawHistory.json')return send(200,Object.fromEntries(history));
+  const match=pathname.match(/^\/(protectedSubmissions|protectedDraws|publicDrawHistory)\/([^/]+)\.json$/);
   if(match&&method==='PUT'){
-   const map=match[1]==='protectedSubmissions'?notes:draws;const entry=req.postDataJSON();
+   const map=match[1]==='protectedSubmissions'?notes:match[1]==='protectedDraws'?draws:history;const entry=req.postDataJSON();
    if(map.has(entry.id)&&JSON.stringify(map.get(entry.id))!==JSON.stringify(entry))return send(401,{error:'immutable'});
    map.set(entry.id,entry);return send(200,entry);
   }
   return send(401,{error:'denied'});
  });
- const page=await c.newPage();page.on('pageerror',e=>errors.push(e.message));return page;
+ const page=await c.newPage();page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message)});page.on('console',m=>{if(m.type()==='error')console.error('CONSOLE',m.text())});page.on('requestfailed',r=>console.error('REQUEST FAILED',r.url(),r.failure()));return page;
 }
 const wait=async(fn,description)=>{for(let i=0;i<80;i++){if(await fn())return;await new Promise(r=>setTimeout(r,150));}throw Error('Timed out: '+description);};
 try{
  const desk=await context({width:1440,height:900},'control'),phone=await context({width:390,height:844},'control'),screen=await context({width:1600,height:900},'projection');
  await Promise.all([desk.goto(base+'/control/'),phone.goto(base+'/control/'),screen.goto(base+'/projection/')]);
- await wait(async()=>await phone.locator('[data-name]').count()===16,'16 names');
+ await wait(async()=>await phone.locator('[data-name]').count()===16,'16 names').catch(async e=>{console.error('control status',await phone.locator('body').innerText());throw e});
  await wait(async()=>await screen.locator('#connection').textContent()==='已同步','projector connected');
+ for(const [page,list] of [[desk,'#history'],[phone,'#history'],[screen,'#records']]){await wait(async()=>await page.locator(list+' .entry').count()===12,'all 12 archived records');assert.match(await page.locator('#historyCount').textContent(),/12/);}
+ await desk.locator('#historyFilter').selectOption(engine.names[0]);assert.equal(await desk.locator('#history .entry').count(),1);await desk.locator('#historyFilter').selectOption('');
  assert.equal(await desk.locator('[data-name]').count(),16);
  await desk.locator('[data-name]').nth(1).click();
  await phone.locator('[data-name="經理"]').click();
@@ -71,7 +75,8 @@ try{
  await desk.locator('#drawButton').click();
  await wait(()=>state.records?.length===1,'draw complete');
  assert.equal(Object.values(state.remainingStock.ruby).reduce((a,b)=>a+b,0),stockBefore-1);
- await wait(()=>draws.size===1,'archive saved');
+ await wait(()=>draws.size===1&&history.size===13,'archive saved');
+ for(const [page,list] of [[desk,'#history'],[phone,'#history'],[screen,'#records']])await wait(async()=>await page.locator(list+' .entry').count()===13,'new record appended without losing old records');
  await wait(async()=>await screen.locator('#stage .result-amount').count()===1,'projection reveal');
  assert.equal(state.records[0].name,'經理');assert.equal(state.records[0].product,'模擬基金');assert.equal(state.records[0].handReceipt,12345);assert.equal(state.records[0].bonusAmount,1234);
  for(const [page,hero,history] of [[desk,'#ready','#history'],[phone,'#ready','#history'],[screen,'#stage','#records']])for(const selector of [hero,history])await wait(async()=>{const t=await page.locator(selector).textContent();return ['模擬基金','12,345','1,234'].every(v=>t.includes(v));},'all note fields in '+selector);
@@ -87,5 +92,5 @@ try{
  const writesBefore=updates;await new Promise(r=>setTimeout(r,1300));assert.equal(updates,writesBefore);
  offline=false;await wait(async()=>await phone.locator('#connection').textContent()==='已同步','reconnection');
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({browserTest:'PASS',mobileDesktopProjection:true,participants:15,queuedOnce:true,concurrencyRetry:true,stockDeductedOnce:true,archive:true,offlineGuard:true,reconnect:true,projectionWrites:projectorWrites,horizontalOverflow:false,errors},null,2));
+ console.log(JSON.stringify({browserTest:'PASS',mobileDesktopProjection:true,participants:16,fullHistory:history.size,queuedOnce:true,concurrencyRetry:true,stockDeductedOnce:true,archive:true,offlineGuard:true,reconnect:true,projectionWrites:projectorWrites,horizontalOverflow:false,errors},null,2));
 }finally{await browser.close();server.close();}

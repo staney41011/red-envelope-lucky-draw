@@ -13,14 +13,14 @@ export function createOpenEngine(config){
  const initialStock=()=>Object.fromEntries(Object.entries(zones).map(([z,def])=>[z,Object.fromEntries(def.prizes.map(p=>[String(p.amount),Number(p.count)]))]));
  const list=x=>Array.isArray(x)?x:(x&&typeof x==='object'?Object.keys(x).sort((a,b)=>Number(a)-Number(b)).map(k=>x[k]):[]);
  function initial(){
-   return {names:[...names],remainingStock:initialStock(),records:[],queue:[],
+   return {archiveSchema:1,names:[...names],remainingStock:initialStock(),records:[],queue:[],
     activity:{selectedName:'',selectedZone:'',phase:'idle',result:null,animationUntil:0,resetCount:0},
     revision:uid(),updatedAt:now()};
  }
  function normalize(raw){
   if(!raw) return initial();
   return {
-    names:[...names],
+    archiveSchema:1,names:[...names],
     remainingStock:structuredClone(raw.remainingStock||initialStock()),
     queue:list(raw.queue).filter(q=>q&&names.includes(q.name)&&zones[q.zone]),
     records:list(raw.records).filter(r=>r&&typeof r==='object').slice(0,8),
